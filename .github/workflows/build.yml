@@ -1,9 +1,12 @@
+
 name: Build HICHAMTV APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
 
 permissions:
   contents: read
@@ -11,40 +14,75 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Install build tools
-        run: sdkmanager "build-tools;35.0.0" "platform-tools"
+      - name: Install SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35"
+
+      - name: Check input APK
+        run: |
+          find input -maxdepth 1 -type f -print
+          test -f input/DramaLive_v13.0.3.apk
 
       - name: Download Apktool
-        run: curl -L --fail -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar
+        run: |
+          curl -L --fail -o apktool.jar \
+          https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar
 
       - name: Decode APK
-        run: java -jar apktool.jar d -f input/DramaLive_v13.0.3.apk -o decoded
-
-      - name: Customize
         run: |
-          python3 -m pip install pillow
+          java -jar apktool.jar d -f input/DramaLive_v13.0.3.apk -o decoded
+
+      - name: Customize APK
+        run: |
           python3 scripts/customize.py
 
       - name: Rebuild APK
-        run: java -jar apktool.jar b decoded -o HICHAMTV-unsigned.apk
+        run: |
+          java -jar apktool.jar b decoded -o HICHAMTV-unsigned.apk
+
+      - name: Create signing key
+        run: |
+          keytool -genkeypair \
+            -keystore key.jks \
+            -storepass android \
+            -keypass android \
+            -alias hichamtv \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=HICHAMTV"
 
       - name: Sign APK
         run: |
-          keytool -genkeypair -keystore key.jks -storepass android -keypass android -alias hichamtv -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=HICHAMTV"
-          $ANDROID_HOME/build-tools/35.0.0/apksigner sign --ks key.jks --ks-pass pass:android --key-pass pass:android --out HICHAMTV.apk HICHAMTV-unsigned.apk
-          $ANDROID_HOME/build-tools/35.0.0/apksigner verify HICHAMTV.apk
+          $ANDROID_HOME/build-tools/35.0.0/apksigner sign \
+            --ks key.jks \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out HICHAMTV.apk \
+            HICHAMTV-unsigned.apk
 
-      - uses: actions/upload-artifact@v4
+      - name: Verify APK
+        run: |
+          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose HICHAMTV.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: HICHAMTV-APK
           path: HICHAMTV.apk
+          if-no-files-found: error
