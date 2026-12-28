@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HICHAMTV</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0d;color:#f2f2f4;font-family:system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:linear-gradient(135deg,#ff3b30,#9d0008,#3a0004)}
+header b{font-size:22px}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:16px;max-width:1300px;margin:auto}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:16px}
+input,select,button{font:inherit;color:inherit;background:#1a1a1f;border:1px solid #33333b;border-radius:12px;padding:11px 14px;min-height:44px}
+input,select{width:100%;min-width:0}
+button{cursor:pointer}
+button.red{background:linear-gradient(135deg,#ff3b30,#9d0008);border:0;font-weight:700;white-space:nowrap}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.row input{flex:1 1 180px;width:auto}
+#status{margin:10px 2px;min-height:24px;color:#ff9a9a}
+#list{max-height:62vh;overflow:auto;margin-top:10px}
+.ch{display:flex;gap:6px;margin-bottom:6px}
+.ch>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:start}
+.ch.on>button:first-child{border-color:#ff3b30;background:#34090c}
+.ch img{width:40px;height:30px;object-fit:contain;flex:none}
+.ch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer{text-align:center;color:#9a9aa5;font-size:13px;padding:16px}
+</style>
+</head>
+<body>
+<header>
+<svg width="40" height="40" viewBox="0 0 108 108" aria-hidden="true"><rect width="108" height="108" rx="26" fill="#fff"/><path d="M42 34L76 54L42 74Z" fill="#c4000c" stroke="#c4000c" stroke-width="8" stroke-linejoin="round"/></svg>
+<b>HICHAMTV</b>
+</header>
+<main>
+<section>
+<video id="video" controls playsinline></video>
+<div id="status" role="status"></div>
+<div class="row"><input id="url" dir="ltr" placeholder="https://... .m3u / .m3u8" aria-label="رابط القائمة أو القناة"><button class="red" id="load">تشغيل الرابط</button></div>
+<div class="row">
+<button data-src="https://iptv-org.github.io/iptv/countries/ma.m3u">المغرب</button>
+<button data-src="https://iptv-org.github.io/iptv/countries/fr.m3u">فرنسا</button>
+<button data-src="https://iptv-org.github.io/iptv/categories/news.m3u">أخبار</button>
+<button data-src="https://iptv-org.github.io/iptv/categories/sports.m3u">رياضة</button>
+<button data-src="https://iptv-org.github.io/iptv/categories/documentary.m3u">وثائقيات</button>
+<button id="pick">ملف من جهازك</button><input type="file" id="file" accept=".m3u,.m3u8" hidden>
+</div>
+</section>
+<section>
+<input id="search" placeholder="بحث عن قناة" aria-label="بحث عن قناة">
+<div class="row"><select id="group" aria-label="التصنيف"></select></div>
+<div id="list"></div>
+</section>
+</main>
+<footer>تطوير Hicham KM — الموقع لا يستضيف أي محتوى</footer>
+<script src="hls.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const video = $("video");
+let channels = [], current = "", hls = null;
+let favorites = new Set();
+try { favorites = new Set(JSON.parse(localStorage.getItem("fav")) || []); } catch (e) {}
+
+const say = text => { $("status").textContent = text; };
+
+function parse(text) {
+  const out = [];
+  let info = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith("#EXTINF")) info = line;
+    else if (line && !line.startsWith("#") && info) {
+      const attr = name => (info.match(new RegExp(name + '="([^"]*)"')) || [])[1] || "";
+      const comma = info.replace(/"[^"]*"/g, m => "_".repeat(m.length)).indexOf(",");
+      if (/^https?:/i.test(line)) out.push({ name: info.slice(comma + 1).trim() || line, logo: attr("tvg-logo"), group: attr("group-title"), url: line });
+      info = null;
+    }
+  }
+  return out;
+}
+
+function play(url, name) {
+  current = url;
+  if (hls) { hls.destroy(); hls = null; }
+  video.removeAttribute("src");
+  say("جارٍ تشغيل " + name + "…");
+  if (location.protocol === "https:" && url.startsWith("http:")) say("هذا رابط http، وقد يمنعه المتصفح.");
+  const failed = () => say("تعذر تشغيل " + name + ". قد يكون البث متوقفاً أو محظوراً في المتصفح.");
+  const direct = /\.(mp4|webm|mp3)(\?|$)/i.test(url);
+  if (!direct && window.Hls && Hls.isSupported()) {
+    let recovered = false;
+    hls = new Hls();
+    hls.on(Hls.Events.ERROR, (_, data) => {
+      if (!data.fatal) return;
+      if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) { recovered = true; hls.recoverMediaError(); }
+      else { hls.destroy(); hls = null; failed(); }
+    });
+    hls.loadSource(url);
+    hls.attachMedia(video);
+  } else video.src = url;
+  video.onerror = failed;
+  video.onplaying = () => say("");
+  video.play().catch(() => {});
+  render();
+}
+
+function render() {
+  const q = $("search").value.trim().toLowerCase(), group = $("group").value;
+  const found = channels.filter(c =>
+    (group === "*" || (group === "fav" ? favorites.has(c.url) : c.group === group)) && c.name.toLowerCase().includes(q));
+  $("list").replaceChildren(...found.slice(0, 300).map(c => {
+    const row = document.createElement("div"), open = document.createElement("button"), star = document.createElement("button");
+    row.className = "ch" + (c.url === current ? " on" : "");
+    if (c.logo) {
+      const img = document.createElement("img");
+      img.src = c.logo; img.alt = ""; img.loading = "lazy"; img.onerror = () => img.remove();
+      open.append(img);
+    }
+    const label = document.createElement("span");
+    label.textContent = c.name;
+    open.append(label);
+    open.onclick = () => play(c.url, c.name);
+    star.textContent = favorites.has(c.url) ? "★" : "☆";
+    star.setAttribute("aria-label", "المفضلة");
+    star.onclick = () => {
+      favorites.has(c.url) ? favorites.delete(c.url) : favorites.add(c.url);
+      try { localStorage.setItem("fav", JSON.stringify([...favorites])); } catch (e) {}
+      render();
+    };
+    row.append(open, star);
+    return row;
+  }));
+  if (found.length > 300) $("list").append("يظهر أول 300 من " + found.length + " — استعمل البحث.");
+}
+
+function show(list) {
+  channels = list;
+  const groups = [...new Set(list.map(c => c.group).filter(Boolean))].sort();
+  $("group").replaceChildren(new Option("كل القنوات", "*"), new Option("المفضلة", "fav"), ...groups.map(g => new Option(g, g)));
+  $("search").value = "";
+  render();
+  say("تم تحميل " + list.length + " قناة");
+}
+
+/** A link may be a channel list or a single HLS stream; the content tells which. */
+async function open(url) {
+  if (!/^https?:\/\//i.test(url)) return say("أدخل رابطاً يبدأ بـ http أو https");
+  say("جارٍ التحميل…");
+  if (/\.(mp4|webm|mp3)(\?|$)/i.test(url)) return play(url, "الرابط");
+  const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 25000);
+  try {
+    const response = await fetch(url, { signal: abort.signal });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const text = await response.text();
+    if (text.includes("#EXT-X-")) return play(url, "الرابط");
+    const list = parse(text);
+    list.length ? show(list) : say("لم أجد قنوات في هذا الرابط");
+  } catch (e) {
+    say("تعذر فتح الرابط (" + e.message + "). قد يمنعه الخادم في المتصفح؛ حمل الملف واختره من جهازك.");
+  } finally { clearTimeout(timer); }
+}
+
+$("load").onclick = () => open($("url").value.trim());
+$("url").onkeydown = e => { if (e.key === "Enter") $("load").click(); };
+document.querySelectorAll("[data-src]").forEach(b => b.onclick = () => open(b.dataset.src));
+$("pick").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const list = parse(await file.text());
+  list.length ? show(list) : say("لم أجد قنوات في هذا الملف");
+};
+$("search").oninput = render;
+$("group").onchange = render;
+show([]);
+say("اختر قائمة أو ألصق رابطاً للبدء");
+</script>
+</body>
+</html>
