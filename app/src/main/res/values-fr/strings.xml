@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Retour</string>
+    <string name="home">Accueil</string>
+    <string name="live">TV en direct</string>
+    <string name="countries">Pays</string>
+    <string name="categories">Catégories</string>
+    <string name="favorites">Favoris</string>
+    <string name="search">Recherche</string>
+    <string name="settings">Réglages</string>
+    <string name="about">À propos</string>
+    <string name="sports">Sport</string>
+    <string name="movies">Films</string>
+    <string name="news">Actualités</string>
+    <string name="kids">Enfants</string>
+    <string name="documentary">Documentaires</string>
+    <string name="music">Musique</string>
+    <string name="entertainment">Divertissement</string>
+    <string name="morocco">Maroc</string>
+    <string name="all">Tout voir</string>
+    <string name="watch">Regarder</string>
+    <string name="channel_count">%1$d chaînes</string>
+    <string name="sources_failed">%1$d source(s) en échec. Touchez pour voir.</string>
+    <string name="no_channels">Aucune chaîne. Vérifiez la connexion.</string>
+    <string name="retry">Réessayer</string>
+    <string name="no_favorites">Aucun favori. Touchez le cœur.</string>
+    <string name="no_results">Aucun résultat</string>
+    <string name="language">Langue</string>
+    <string name="auto_refresh">Actualisation quotidienne</string>
+    <string name="last_update">Dernière mise à jour : %1$s</string>
+    <string name="refresh_all">Tout actualiser</string>
+    <string name="developer">Développeur : %1$s</string>
+    <string name="disclaimer">HICHAMTV n’héberge aucun contenu. Il lit des listes publiques tenues par des tiers ; disponibilité et droits dépendent de chaque diffuseur.</string>
+    <string name="volume">Volume</string>
+    <string name="zoom">Zoom</string>
+    <string name="stream_error">Cette chaîne est indisponible.</string>
+</resources>

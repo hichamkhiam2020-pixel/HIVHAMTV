@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">رجوع</string>
+    <string name="home">الرئيسية</string>
+    <string name="live">البث المباشر</string>
+    <string name="countries">الدول</string>
+    <string name="categories">الأصناف</string>
+    <string name="favorites">المفضلة</string>
+    <string name="search">البحث</string>
+    <string name="settings">الإعدادات</string>
+    <string name="about">حول</string>
+    <string name="sports">رياضة</string>
+    <string name="movies">أفلام</string>
+    <string name="news">أخبار</string>
+    <string name="kids">أطفال</string>
+    <string name="documentary">وثائقيات</string>
+    <string name="music">موسيقى</string>
+    <string name="entertainment">ترفيه</string>
+    <string name="morocco">المغرب</string>
+    <string name="all">عرض الكل</string>
+    <string name="watch">شاهد الآن</string>
+    <string name="channel_count">%1$d قناة</string>
+    <string name="sources_failed">تعذر تحميل %1$d من المصادر. اضغط للتفاصيل.</string>
+    <string name="no_channels">لا توجد قنوات. تحقق من الاتصال بالإنترنت.</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="no_favorites">لا توجد قنوات مفضلة. اضغط على القلب.</string>
+    <string name="no_results">لا توجد نتائج</string>
+    <string name="language">اللغة</string>
+    <string name="auto_refresh">تحديث يومي تلقائي</string>
+    <string name="last_update">آخر تحديث: %1$s</string>
+    <string name="refresh_all">تحديث الكل</string>
+    <string name="developer">المطور: %1$s</string>
+    <string name="disclaimer">التطبيق لا يستضيف أي محتوى. يقرأ قوائم عامة يديرها أطراف أخرى، وتوفر القنوات وحقوقها تعود لكل قناة.</string>
+    <string name="volume">الصوت</string>
+    <string name="zoom">تكبير</string>
+    <string name="stream_error">هذه القناة غير متاحة حالياً.</string>
+</resources>
